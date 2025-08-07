@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@google/genai": "^1.12.0",
+    "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-slot": "^1.2.3",
     "@react-google-maps/api": "^2.20.7",
     "@react-oauth/google": "^0.12.2",
@@ -19,6 +20,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dotenv": "^17.2.1",
+    "firebase": "^12.0.0",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^0.536.0",
     "mime": "^4.0.7",
@@ -26,6 +28,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-google-places-autocomplete": "^4.1.0",
+    "react-icons": "^5.5.0",
     "react-router-dom": "^7.7.1",
     "react-select": "^5.10.2",
     "sonner": "^2.0.7",

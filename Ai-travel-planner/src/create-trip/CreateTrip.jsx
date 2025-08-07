@@ -7,12 +7,20 @@ import { SelectBudgetOptions, SelectTravelsList } from '@/constants/options';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { generateTripPlan } from '@/services/AiModal';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+} from "@/components/ui/dialog";
+import { FaGoogle } from "react-icons/fa";
+import { useGoogleLogin } from '@react-oauth/google';
 
 const CreateTrip = () => {
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [formData, setFormData] = useState({});
-  const [error, setError] = useState('');
   const [tripPlan, setTripPlan] = useState(null);
+  const [openDialog, setOpenDialog] = useState(false);
 
   const handleInputChange = (name, value) => {
     setFormData((prev) => ({
@@ -21,23 +29,37 @@ const CreateTrip = () => {
     }));
   };
 
-  useEffect(() => {
-    console.log(formData);
-  }, [formData]);
+  const getUserProfile = async (tokenInfo) => {
+    try {
+      const res = await axios.get('https://www.googleapis.com/oauth2/v1/userinfo', {
+        headers: {
+          Authorization: `Bearer ${tokenInfo?.access_token}`,
+          Accept: 'application/json',
+        },
+      });
+      localStorage.setItem('user', JSON.stringify(res.data));
+      setOpenDialog(false);
+      toast.success(`Welcome, ${res.data.name}`);
+    } catch (error) {
+      console.error('User info fetch error:', error);
+      toast.error('Login failed. Please try again.');
+    }
+  };
+
+  const login = useGoogleLogin({
+    onSuccess: (tokenResponse) => getUserProfile(tokenResponse),
+    onError: (error) => {
+      console.error('Login error:', error);
+      toast.error('Login failed. Please try again.');
+    }
+  });
 
   const placeTypesAllowed = [
-    'city',
-    'town',
-    'village',
-    'hamlet',
-    'municipality',
-    'locality',
-    'administrative',
+    'city', 'town', 'village', 'hamlet', 'municipality', 'locality', 'administrative'
   ];
 
   const fetchPlaces = async (inputValue) => {
     if (!inputValue || inputValue.length < 3) return [];
-
     try {
       const response = await axios.get('https://nominatim.openstreetmap.org/search', {
         params: {
@@ -47,7 +69,6 @@ const CreateTrip = () => {
           limit: 5,
         },
       });
-
       return response.data
         .filter((place) => placeTypesAllowed.includes(place.type))
         .map((place) => ({
@@ -67,44 +88,44 @@ const CreateTrip = () => {
     []
   );
 
-const onGenerateTrip = async () => {
-  const { location, days, budget, traveller } = formData;
-  const numDays = parseInt(days || 0);
+  const onGenerateTrip = async () => {
+    const user = localStorage.getItem('user');
+    if (!user) {
+      setOpenDialog(true);
+      return;
+    }
 
-  if (!location || !days || !budget || !traveller) {
-    toast.error('Please fill in all fields before generating your trip.');
-    return;
-  }
+    const { location, days, budget, traveller } = formData;
+    const numDays = parseInt(days || 0);
 
-  if (numDays > 5) {
-    toast.error('Trip cannot exceed 5 days.');
-    return;
-  }
+    if (!location || !days || !budget || !traveller) {
+      toast.error('Please fill in all fields before generating your trip.');
+      return;
+    }
 
-  setError('');
-  const toastId = toast.loading('Generating your trip plan...');
+    if (numDays > 5) {
+      toast.error('Trip cannot exceed 5 days.');
+      return;
+    }
 
-  try {
-    const payload = {
-      location: location.label,
-      days,
-      budget,
-      traveller,
-    };
+    const toastId = toast.loading('Generating your trip plan...');
 
-    console.log('Sending prompt to Gemini API:', payload);
+    try {
+      const payload = {
+        location: location.label,
+        days,
+        budget,
+        traveller,
+      };
 
-    const result = await generateTripPlan(payload);
-
-    console.log('Gemini API response:', result);
-    setTripPlan(result || 'No trip plan generated.');
-    toast.success('Trip generated successfully!', { id: toastId });
-  } catch (err) {
-    toast.error('Failed to generate trip.', { id: toastId });
-    console.error('Gemini API error:', err);
-  }
-};
-
+      const result = await generateTripPlan(payload);
+      setTripPlan(result || 'No trip plan generated.');
+      toast.success('Trip generated successfully!', { id: toastId });
+    } catch (err) {
+      toast.error('Failed to generate trip.', { id: toastId });
+      console.error('Gemini API error:', err);
+    }
+  };
 
   return (
     <div>
@@ -112,8 +133,7 @@ const onGenerateTrip = async () => {
       <div className="sm:px-10 md:px-32 lg:px-56 xl:px-72 px-5 mt-10">
         <h2 className="text-3xl font-bold mb-2">Tell us your travel preferences</h2>
         <p className="mt-3 text-gray-600">
-          Just provide some basic information, and our trip planner will generate a
-          customized itinerary based on your preferences.
+          Just provide some basic information, and our trip planner will generate a customized itinerary based on your preferences.
         </p>
 
         <div className="mt-10">
@@ -186,6 +206,21 @@ const onGenerateTrip = async () => {
             {tripPlan}
           </pre>
         )}
+
+        <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogDescription>
+                <img src='/logo.svg' alt='Logo' />
+                <h2 className='font-bold text-lg mt-7'>Sign In With Google Account</h2>
+                <p>Sign in to the App with Google authentication securely</p>
+                <Button onClick={login} className='w-full mt-5 flex gap-4 items-center'>
+                  <FaGoogle className='h-7 w-7' /> Sign In With Google
+                </Button>
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

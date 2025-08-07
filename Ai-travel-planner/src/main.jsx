@@ -4,7 +4,8 @@ import './index.css';
 import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import App from './App';
 import CreateTrip from './create-trip/CreateTrip';
-import { Toaster } from 'sonner'; // ✅ Import here
+import { Toaster } from 'sonner';
+import { GoogleOAuthProvider } from '@react-oauth/google';
 
 const router = createBrowserRouter([
   {
@@ -19,7 +20,9 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <RouterProvider router={router} />
-    <Toaster position="bottom-left" /> {/* ✅ Global toaster */}
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_AUTH_CLIENT_ID}>
+      <RouterProvider router={router} />
+      <Toaster position="bottom-left" />
+    </GoogleOAuthProvider>
   </StrictMode>
 );
